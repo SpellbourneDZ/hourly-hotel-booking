@@ -4,6 +4,15 @@
 
 Адаптивный модуль выбора дат, времени и состава гостей. Поддерживает заезд и выезд в один день, переход через полночь и бронирование на несколько суток. Стоимость пересчитывается сразу. «Готово» закрывает панель. «Подобрать номер» показывает состояния наведения и нажатия, без перехода и отправки данных.
 
+## Состояния в Figma
+
+| Элемент | Макеты |
+| --- | --- |
+| Форма | [Адаптивные версии](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=21-907) · [Состояния кнопок и панелей](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=46-1059) |
+| Даты | [Выбор дня](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=17-30) · [Период](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=17-646) |
+| Время | [Часы](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=17-363) · [Выезд](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=17-435) · [Тариф](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=17-509) · [Несколько дней](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=17-583) |
+| Гости | [Взрослые](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=47-1937) · [Дети](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=47-2007) · [Редактирование возраста](https://www.figma.com/design/2cOJ3BQ58nVictZMqIcztt/Booking?node-id=47-2090) |
+
 ## Быстрый запуск
 
 ```sh
@@ -16,7 +25,7 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ## Подключение поиска
 
-После загрузки страницы вызовите `window.getBookingSelection()`. Функция возвращает новый объект с текущим выбором. Пример обработчика для приложения, в которое встраивается модуль:
+После загрузки страницы вызовите `window.getBookingSelection()`. Функция возвращает новый объект с текущим выбором. В приложении можно подключить такой обработчик.
 
 ```js
 document.querySelector('.booking-button').addEventListener('click', () => {
