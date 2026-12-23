@@ -316,6 +316,7 @@ document.querySelector('#adult-plus').addEventListener('click', () => {
 
 const ageWheelOptions = {
   count: 18,
+  cyclic: false,
   format(age, editing) {
     if (editing) return String(age);
     if (!age) return 'До 1 года';
