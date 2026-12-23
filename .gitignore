@@ -1,0 +1,7 @@
+/sites/
+node_modules/
+.env*
+.openai/
+*.log
+.DS_Store
+Thumbs.db

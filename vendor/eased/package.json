@@ -1,0 +1,15 @@
+{
+  "name": "booking-eased-calendar",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/booking-calendar.tsx --bundle --minify --format=iife --global-name=BookingCalendar --jsx=automatic --outfile=calendar.js"
+  },
+  "dependencies": {
+    "motion": "14.14.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

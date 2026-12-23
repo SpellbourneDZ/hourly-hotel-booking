@@ -1,0 +1,148 @@
+/* Eased Date Picker's Calendar layout, using the booking module's palette. */
+.eased-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  user-select: none;
+  color: var(--graphite);
+}
+
+.eased-calendar-header {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eased-calendar-title { font-size: 1rem; font-weight: 600; }
+.eased-calendar-title::first-letter { text-transform: uppercase; }
+
+.eased-text-swap {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+}
+
+.eased-text-swap-item { display: inline-flex; flex-shrink: 0; white-space: nowrap; }
+.eased-calendar-nav { display: flex; gap: 4px; }
+
+.calendar .eased-calendar-nav-button {
+  display: inline-grid;
+  width: 32px;
+  min-height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--graphite);
+}
+
+.eased-calendar-nav-button svg { width: 16px; height: 16px; }
+.calendar .eased-calendar-nav-button:enabled:hover { background: var(--field-hover); }
+.calendar .eased-calendar-nav-button:enabled:active { background: var(--field-pressed); }
+.calendar .eased-calendar-nav-button:disabled { opacity: .45; cursor: default; }
+
+.eased-calendar-weekdays,
+.eased-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.eased-calendar-weekdays { padding-bottom: 4px; }
+
+.eased-calendar-weekdays span {
+  display: grid;
+  min-height: 24px;
+  place-items: center;
+  color: var(--caption);
+  font-size: .75rem;
+}
+
+.eased-calendar-window { position: relative; overflow: hidden; height: 226px; }
+.eased-calendar-month { display: flex; width: 100%; flex-direction: column; gap: 2px; }
+.eased-calendar-month[data-range] { touch-action: none; }
+
+.eased-calendar-cell {
+  position: relative;
+  display: grid;
+  height: 36px;
+  place-items: center;
+  outline: none;
+  cursor: pointer;
+}
+
+.eased-calendar-cell[aria-disabled="true"] { cursor: not-allowed; }
+
+.eased-calendar-face {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.eased-calendar-cell:not([data-in-month]) .eased-calendar-face { color: var(--caption); }
+.eased-calendar-cell[aria-current="date"] .eased-calendar-face { color: var(--graphite); font-weight: 600; }
+.eased-calendar-face[data-disabled] { opacity: .45; }
+
+@media (hover: hover) {
+  .eased-calendar-cell:hover .eased-calendar-face:not([data-filled], [data-disabled]) { background: var(--field); }
+}
+
+.eased-calendar-cell:focus-visible .eased-calendar-face {
+  z-index: 3;
+  outline: 2px solid var(--graphite);
+  outline-offset: -2px;
+}
+
+.eased-calendar-cell .eased-calendar-face[data-filled] { color: var(--graphite); font-weight: 600; }
+
+.eased-calendar-band {
+  position: absolute;
+  inset: 0;
+  background: var(--field);
+  transition: opacity 150ms ease;
+}
+
+.eased-calendar-band[data-position="start"] { inset-inline-start: 50%; }
+.eased-calendar-band[data-position="end"] { inset-inline-end: 50%; }
+.eased-calendar-cell:first-child .eased-calendar-band:not([data-position="start"]) {
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+}
+.eased-calendar-cell:last-child .eased-calendar-band:not([data-position="end"]) {
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}
+.eased-calendar-band[data-preview] { opacity: .6; }
+
+.eased-calendar-selected,
+.eased-calendar-single {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--sand);
+}
+
+.eased-calendar-number { position: relative; }
+.eased-calendar-today {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eased-calendar-face,
+  .eased-calendar-band { transition: none; }
+}

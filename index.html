@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Бронирование отеля</title>
+  <link rel="stylesheet" href="vendor/dialkit/styles.css">
+  <link rel="stylesheet" href="vendor/eased/calendar.css?v=calendar-2">
+  <script src="vendor/dialkit/browser.booking.js" defer></script>
+  <script src="vendor/eased/calendar.js" defer></script>
+  <script src="booking-clock.js?v=guests-1" defer></script>
+  <script src="booking.js?v=done-1" defer></script>
+  <style>
+    @font-face {
+      font-family: Onest;
+      src: url("Onest.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    :root {
+      --graphite: #2a2b2d;
+      --sand: #c2aa7e;
+      --stone: #efeae4;
+      --field: #f3efea;
+      --field-hover: #ebe6e0;
+      --field-pressed: #e3dcd4;
+      --sand-light: #e3d6c3;
+      --sand-hover: #d8c6aa;
+      --sand-dark: #b29569;
+      --caption: #757d84;
+      --muted: #606264;
+      --line: #d5ccc1;
+    }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: var(--graphite);
+      font-family: Onest, Arial, sans-serif;
+    }
+
+    main {
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .booking {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 8px;
+      width: min(100%, 1176px);
+    }
+
+    .booking-details {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0;
+    }
+
+    .booking-field {
+      position: relative;
+      min-height: 52px;
+      padding: 6px 40px 6px 12px;
+      border-radius: 16px;
+      background: var(--field);
+      align-content: center;
+    }
+
+    .booking-field:has(.booking-trigger:hover) { background: var(--field-hover); }
+    .booking-field:has(.booking-trigger:is(:focus-visible, [aria-expanded="true"])) {
+      background: var(--field);
+      outline: 2px solid var(--sand-light);
+    }
+    .booking-field:has(.booking-trigger:active) { background: var(--field-pressed); }
+
+    .booking-field dt img {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+    }
+
+    .booking-field dt {
+      color: var(--caption);
+      font-size: .75rem;
+      line-height: 18px;
+    }
+
+    .booking-field dd {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 22px;
+    }
+
+    .booking-trigger {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .booking-trigger::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      content: "";
+    }
+
+    .booking-trigger:focus-visible {
+      outline: none;
+    }
+
+    .booking-popover {
+      font-variant-numeric: tabular-nums;
+      position: absolute;
+      line-height: 1.2;
+      z-index: 1;
+      inset: calc(100% + 8px) auto auto 0;
+      width: min(328px, calc(100vw - 48px));
+      padding: 16px;
+      border: 0;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 8px 24px #2a2b2d1a;
+    }
+
+    .booking-popover.calendar { width: min(312px, calc(100vw - 32px)); }
+
+    .booking-popover button {
+      min-height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .booking-popover button:focus-visible {
+      outline: 2px solid var(--graphite);
+      outline-offset: -2px;
+    }
+
+    .booking-popover button:hover { background: var(--stone); }
+
+    .calendar-selection {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: .8125rem;
+      line-height: 20px;
+      text-align: center;
+    }
+
+    .calendar-selection strong { color: var(--graphite); font-weight: 600; }
+
+    .time-picker {
+      width: min(384px, calc(100vw - 48px));
+    }
+
+    .duration-controls {
+      display: grid;
+      grid-template-columns: 65px minmax(0, 1fr);
+      gap: 8px;
+      align-items: end;
+    }
+
+    .time-mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: .8125rem;
+    }
+
+    #arrival-heading { line-height: 28px; }
+    .time-mode {
+      display: flex;
+      padding: 2px;
+      background: var(--field);
+      border-radius: 8px;
+    }
+    .time-mode button {
+      min-height: 24px;
+      padding: 0 10px;
+      font-weight: 500;
+      color: var(--caption);
+      line-height: 16px;
+    }
+    .time-mode button:hover { color: var(--graphite); background: var(--field-hover); }
+    .time-mode button:active { background: var(--field-pressed); }
+    .time-mode button[aria-pressed="true"] {
+      color: var(--graphite);
+      background: #fff;
+      box-shadow: 0 1px 3px #2a2b2d20;
+    }
+    #checkout-date { display: none; }
+    .checkout-row { display: flex; gap: 6px; }
+    #checkout-dial { min-width: 0; flex: 1; }
+    :is(#checkout-dial, .range-day-controls) .clock-dial { width: 100%; --clock-step: 40.5px; }
+    :is(#checkout-dial, .range-day-controls) .clock-editor { width: 57px; left: calc(50% - 28.5px); }
+    .stay-length:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--sand);
+      white-space: nowrap;
+      font: 600 12px/14px Onest, Arial, sans-serif;
+    }
+    #stay-length { height: 44px; }
+    #range-length { justify-content: flex-start; margin-top: 8px; }
+    .stay-length::before {
+      content: "";
+      width: 8px;
+      height: 1.5px;
+      margin: 0 2px;
+      border-radius: 2px;
+      background: currentColor;
+      box-shadow: 0 3.5px currentColor;
+      transform: translateY(-1.75px);
+    }
+
+    @media (min-width: 621px) {
+      .time-picker:has(.range-day-controls:not([hidden])) { max-width: 256px; }
+    }
+    .range-day-controls { display: grid; gap: 12px; }
+    .duration-controls[hidden],
+    .range-day-controls[hidden],
+    .time-presets[hidden] { display: none; }
+
+    .time-control-heading {
+      display: block;
+      margin: 0 0 6px;
+      font-size: .8125rem;
+      font-weight: 500;
+    }
+
+    .time-picker {
+      --dial-row-height: 44px;
+      --dial-radius: 8px;
+      --dial-surface: var(--field);
+      --dial-surface-active: var(--sand-light);
+      --dial-border-hover: var(--sand-hover);
+      --dial-text-label: var(--graphite);
+      --dial-text-focus: var(--graphite);
+      --dial-text-primary: var(--graphite);
+    }
+
+    .time-picker .dialkit-slider { font-family: Onest, Arial, sans-serif; }
+    .time-picker .dialkit-slider-label { display: none; }
+    .time-picker .dialkit-slider-hashmarks {
+      z-index: 1;
+      mask-image: linear-gradient(to right, #000 calc(100% - 58px), transparent calc(100% - 58px));
+    }
+
+    .time-picker .dialkit-slider-hashmark { width: 2px; border-radius: 0; background: var(--sand-dark); opacity: .5; }
+
+    .time-picker .dialkit-slider-handle,
+    .time-picker .dialkit-slider-value,
+    .time-picker .dialkit-slider-input { z-index: 2; }
+
+    .time-picker .dialkit-slider-value,
+    .time-picker .dialkit-slider-input {
+      color: var(--graphite);
+      font-family: inherit;
+      font-weight: 700;
+    }
+
+    #duration-dial .dialkit-slider-value::after { content: " ч"; }
+
+    .clock-dial {
+      --clock-step: 36.5px;
+      position: relative;
+      width: 65px;
+      height: 44px;
+      overflow: hidden;
+      border-radius: 8px;
+      background: var(--field);
+      transform: scale(calc(1 + var(--clock-stretch, 0)), calc(1 - .45 * var(--clock-stretch, 0)));
+      cursor: ew-resize;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    .clock-dial::after {
+      position: absolute;
+      pointer-events: none;
+      content: "";
+      z-index: 3;
+      top: 4px;
+      left: 50%;
+      width: 1px;
+      height: 8px;
+      transform: translateX(-50%);
+      background: var(--sand-dark);
+      box-shadow: 0 28px var(--sand-dark);
+      opacity: .55;
+    }
+
+    .clock-track {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .clock-values {
+      position: absolute;
+      top: 0;
+      left: calc(50% - (var(--clock-position, 0) + .5) * var(--clock-step));
+      display: flex;
+      width: max-content;
+      height: 100%;
+      transition: left 180ms cubic-bezier(.2, .65, .3, 1);
+    }
+
+    .clock-dragging .clock-values,
+    .clock-rebasing .clock-values { transition: none; }
+
+    .clock-values .clock-value {
+      position: relative;
+      flex: 0 0 var(--clock-step);
+      width: var(--clock-step);
+      height: 100%;
+      border-radius: 0;
+      color: var(--sand-dark);
+      opacity: .32;
+      font: 400 12px/14px Onest, Arial, sans-serif;
+      white-space: nowrap;
+      cursor: ew-resize;
+    }
+
+    .clock-values .clock-value:hover { background: transparent; }
+    .clock-values .clock-current {
+      opacity: 1;
+      z-index: 2;
+      color: var(--graphite);
+      font-weight: 600;
+    }
+
+    .clock-editing .clock-current { visibility: hidden; }
+
+    .clock-editor {
+      cursor: inherit;
+      position: absolute;
+      z-index: 4;
+      inset: 11px 4px;
+      width: calc(100% - 8px);
+      padding: 0 2px;
+      border: 0;
+      border-radius: 4px;
+      background: #fff;
+      color: var(--graphite);
+      font: 600 12px/14px Onest, Arial, sans-serif;
+      text-align: center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .clock-dial { transform: none; }
+      .clock-values { transition: none; }
+    }
+
+    .clock-track:focus-visible,
+    .clock-editor:focus-visible,
+    .time-picker .dialkit-slider:focus-visible {
+      outline: 2px solid var(--graphite);
+      outline-offset: -2px;
+    }
+
+    .guest-picker {
+      width: min(320px, calc(100vw - 32px));
+      max-height: min(65svh, 460px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      font-size: 14px;
+    }
+    .guest-row, .guest-counter, .guest-picker .add-child {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .guest-counter output { min-width: 20px; text-align: center; font-weight: 600; }
+    .guest-picker .guest-action, .guest-picker .add-child {
+      background: var(--field);
+      border-radius: 8px;
+      min-height: 32px;
+    }
+    .guest-picker .guest-action { width: 32px; display: grid; place-items: center; }
+    .guest-picker .add-child { margin-top: 16px; width: 100%; padding: 0 12px; height: 44px; }
+    .guest-picker :is(.guest-action, .add-child):hover { background: var(--field-hover); }
+    .guest-picker :is(.guest-action, .add-child):active { background: var(--field-pressed); }
+    .guest-action:disabled { opacity: .4; cursor: default; }
+    .guest-symbol {
+      display: block;
+      width: 18px;
+      height: 18px;
+      background: currentColor;
+      mask: url("icons/plus.svg") center / contain no-repeat;
+    }
+    #adult-minus .guest-symbol { mask-image: url("icons/minus.svg"); }
+    .add-child .guest-symbol { color: var(--sand-dark); }
+    .guest-picker .add-child[hidden] { display: none; }
+    #children-list:not(:empty) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .child-tab {
+      display: inline-flex;
+      align-items: center;
+      background: var(--field);
+      border-radius: 8px;
+      font: 500 13px/16px Onest, Arial, sans-serif;
+    }
+    .child-tab .age-label { min-height: 30px; padding-left: 10px; border-radius: 8px 0 0 8px; }
+    .child-tab:has(.age-label:hover) { background: var(--field-hover); }
+    .child-tab:has(.age-label[aria-expanded="true"]) { background: var(--sand-light); }
+    .child-tab .age-label:hover { background: transparent; }
+    .child-tab .guest-action { background: transparent; color: var(--muted); min-height: 30px; width: 30px; }
+    .child-tab .guest-symbol { width: 16px; height: 16px; mask-image: url("icons/x.svg"); }
+    .child-row { margin-top: 16px; }
+    .child-row .guest-row { font-size: 13px; margin-top: 8px; justify-content: flex-end; }
+    .child-row .guest-row button { padding: 0 12px; border-radius: 8px; min-height: 32px; }
+    #confirm-child { background: var(--sand); font-weight: 500; }
+    #confirm-child:hover { background: var(--sand-hover); }
+    .child-row .clock-dial { width: 100%; --clock-step: 54px; }
+    .child-row .clock-value:not(.clock-current) { opacity: .58; }
+    .child-row .clock-editor { width: 46px; left: calc(50% - 23px); }
+    @media (max-width: 840px) {
+      .booking-popover.guest-picker { left: auto; right: 0; width: min(320px, calc(100vw - 32px)); }
+    }
+
+    .time-presets {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .time-presets button {
+      min-height: 28px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--field);
+      font-size: .8125rem;
+      line-height: 16px;
+    }
+    .time-presets button:hover { background: var(--field-hover); }
+    .time-presets button:active { background: var(--field-pressed); }
+    .time-presets button[aria-pressed="true"] { background: var(--sand); }
+    .time-presets button[aria-pressed="true"]:hover { background: var(--sand-hover); }
+    .time-presets button[aria-pressed="true"]:active { background: var(--sand-light); }
+
+    .time-picker-total {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font: 600 16px/20px Onest, Arial, sans-serif;
+    }
+
+    .time-picker-total output { color: var(--sand); }
+    .booking-popover .picker-done {
+      display: block;
+      margin-left: auto;
+      min-height: 28px;
+      padding: 6px 12px;
+      background: var(--sand);
+      color: var(--graphite);
+      border-radius: 8px;
+      font: 500 13px/16px Onest, Arial, sans-serif;
+    }
+    .booking-popover .picker-done:hover { background: var(--sand-hover); }
+    .booking-popover .picker-done:active { background: var(--sand-light); }
+    .guest-picker .picker-done { margin-top: 8px; }
+    #age-picker:not([hidden]) ~ .picker-done { display: none; }
+    .time-picker:has(.range-day-controls:not([hidden])) .time-picker-total { font-size: 14px; gap: 4px; }
+
+    .price-info { position: relative; }
+    .price-info button {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      min-height: 28px;
+      margin: -7px;
+    }
+    .price-info button:hover { background: transparent; }
+    .price-info [role="tooltip"] {
+      position: absolute;
+      z-index: 5;
+      left: 50%;
+      transform: translateX(-50%);
+      top: calc(100% + 5px);
+      width: max-content;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--graphite);
+      color: var(--stone);
+      font: 400 12px/16px Onest, Arial, sans-serif;
+      white-space: pre;
+      visibility: hidden;
+    }
+    .price-info [role="tooltip"]::before {
+      content: "";
+      position: absolute;
+      inset: -5px 0 100%;
+    }
+
+    .price-info:not(.dismissed):is(:hover, :focus-within) [role="tooltip"] {
+      visibility: visible;
+    }
+
+    .booking-button {
+      min-height: 52px;
+      padding: 10px 20px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--graphite);
+      color: var(--stone);
+      font: 600 1rem/22px Onest, Arial, sans-serif;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    @media (hover: hover) {
+      .booking-button:hover { background: #494e52; }
+    }
+    .booking-button:active { background: #1f2021; transition-duration: 0s; }
+    .booking-button:focus-visible { outline: 2px solid var(--sand-dark); outline-offset: 3px; }
+
+    @media (max-width: 840px) {
+      .booking { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    }
+    @media (max-width: 620px) {
+      main { padding-inline: 16px; }
+      .booking-details { grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--field-pressed); border-radius: 16px; }
+      .booking-field { padding-block: 8px; border-radius: 0; outline-offset: -2px; }
+      .booking-field:first-child { border-radius: 16px 16px 0 0; }
+      .booking-field:last-child { border-radius: 0 0 16px 16px; }
+      .booking-popover { width: min(328px, calc(100vw - 32px)); }
+      .booking-popover.guest-picker { width: 100%; }
+      .time-picker { width: 100%; container-type: inline-size; }
+      .duration-controls { grid-template-columns: clamp(76px, 28%, 108px) minmax(0, 1fr); }
+      #arrival-time .clock-dial { width: 100%; }
+    }
+    @container (max-width: 358px) {
+      .time-mode button { padding-inline: 5px; font-size: 12px; }
+    }
+    @container (max-width: 302px) {
+      .time-mode button { padding-inline: 3px; font-size: 11px; }
+    }
+    @container (max-width: 284px) {
+      #hours-mode span { display: none; }
+      .time-mode { width: 100%; }
+      .time-mode button { flex: auto; font-size: 12px; }
+    }
+    @media (max-width: 350px) {
+      .time-picker { padding-inline: 10px; }
+    }
+
+  </style>
+</head>
+<body>
+  <main aria-label="Бронирование отеля">
+    <div class="booking">
+      <dl class="booking-details">
+        <div class="booking-field" id="date-field">
+          <dt id="date-label">
+            <img src="icons/calendar.svg" alt="">
+            Заезд – Выезд
+          </dt>
+          <dd>
+            <button class="booking-trigger" id="date-trigger" type="button" aria-expanded="false" aria-controls="booking-calendar" aria-labelledby="date-label date-trigger">4 дек</button>
+            <div class="booking-popover calendar" id="booking-calendar" role="group" aria-label="Выбор дат проживания" hidden>
+              <div id="calendar-host"></div>
+              <p class="calendar-selection" aria-live="polite" aria-atomic="true">
+                Заезд <strong id="calendar-check-in"></strong> – выезд <strong id="calendar-check-out"></strong>
+              </p>
+            </div>
+          </dd>
+        </div>
+        <div class="booking-field" id="time-field">
+          <dt id="time-label">
+            <picture><source media="(max-width: 620px)" srcset="icons/time-mobile.svg"><img src="icons/time.svg" alt=""></picture>
+            Время
+          </dt>
+          <dd>
+            <button class="booking-trigger" id="time-trigger" type="button" aria-expanded="false" aria-controls="time-picker" aria-labelledby="time-label time-trigger">12:00 — 17:00</button>
+            <div class="booking-popover time-picker" id="time-picker" role="group" aria-label="Время проживания" hidden>
+              <div class="duration-controls" id="duration-controls">
+                <div>
+                  <span class="time-control-heading" id="arrival-heading">Заезд</span>
+                  <div id="arrival-time" data-label-id="arrival-heading"></div>
+                </div>
+                <div>
+                  <div class="time-mode-row">
+                    <div class="time-mode" role="group" aria-label="Способ выбора времени">
+                      <button type="button" id="hours-mode" aria-pressed="true" aria-controls="duration-dial">Часы<span> проживания</span></button>
+                      <button type="button" id="checkout-mode" aria-pressed="false" aria-controls="checkout-dial">Время выезда</button>
+                    </div>
+                    <span id="checkout-date" hidden></span>
+                  </div>
+                  <div id="duration-dial"></div>
+                  <div class="checkout-row">
+                    <div id="checkout-dial" hidden></div>
+                    <span class="stay-length" id="stay-length" hidden></span>
+                  </div>
+                </div>
+              </div>
+              <div class="range-day-controls" id="range-day-controls" hidden>
+                <div>
+                  <span class="time-control-heading" id="check-in-hour-label">Заезд</span>
+                  <div id="check-in-hour" data-label-id="check-in-hour-label"></div>
+                </div>
+                <div>
+                  <span class="time-control-heading" id="check-out-hour-label">Выезд</span>
+                  <div id="check-out-hour" data-label-id="check-out-hour-label"></div>
+                </div>
+              </div>
+              <output class="stay-length" id="range-length" aria-label="Длительность проживания" hidden></output>
+              <div class="time-presets" id="time-presets" role="group" aria-label="Быстрый выбор длительности">
+                <button type="button" data-hours="6" aria-pressed="false">6 часов</button>
+                <button type="button" data-hours="12" aria-pressed="false">12 часов</button>
+                <button type="button" data-hours="24" aria-pressed="false">24 часа</button>
+              </div>
+              <div class="time-picker-total">
+                <span id="stay-total-label">Итого</span>
+                <output id="stay-price" aria-labelledby="stay-total-label"></output>
+                <span class="price-info">
+                  <button type="button" aria-label="Как рассчитывается цена" aria-describedby="price-tip">
+                    <img src="icons/info.svg" alt="">
+                  </button>
+                  <span id="price-tip" role="tooltip"></span>
+                </span>
+                <button type="button" class="picker-done" id="time-done">Готово</button>
+              </div>
+            </div>
+          </dd>
+        </div>
+        <div class="booking-field" id="guest-field">
+          <dt id="guest-label">
+            <picture><source media="(max-width: 620px)" srcset="icons/user-mobile.svg"><img src="icons/user.svg" alt=""></picture>
+            Количество гостей
+          </dt>
+          <dd>
+            <button type="button" class="booking-trigger" id="guest-trigger" aria-labelledby="guest-label guest-trigger" aria-expanded="false" aria-controls="guest-picker">2 взрослых</button>
+            <div class="booking-popover guest-picker" id="guest-picker" role="group" aria-label="Выбор гостей" hidden>
+              <div class="guest-row">
+                <span>Взрослые от 18 лет</span>
+                <div class="guest-counter">
+                  <button type="button" class="guest-action" id="adult-minus" aria-label="Убрать взрослого"><span class="guest-symbol"></span></button>
+                  <output id="adult-count" aria-label="Взрослые">2</output>
+                  <button type="button" class="guest-action" id="adult-plus" aria-label="Добавить взрослого"><span class="guest-symbol"></span></button>
+                </div>
+              </div>
+              <div id="children-list"></div>
+              <button type="button" class="add-child" id="add-child">Добавить ребёнка<span class="guest-symbol"></span></button>
+              <div id="age-picker" class="child-row" hidden>
+                <span id="age-label" class="time-control-heading">Возраст ребёнка</span>
+                <div id="age-wheel" data-label-id="age-label"></div>
+                <div class="guest-row">
+                  <button type="button" id="cancel-child">Отмена</button>
+                  <button type="button" id="confirm-child">Добавить</button>
+                </div>
+              </div>
+              <button type="button" class="picker-done" id="guests-done">Готово</button>
+            </div>
+          </dd>
+        </div>
+      </dl>
+      <button class="booking-button" type="button">Подобрать номер</button>
+    </div>
+  </main>
+  <template id="child-template">
+    <div class="child-tab">
+      <button type="button" class="age-label" aria-controls="age-picker" aria-expanded="false"></button>
+      <button type="button" class="guest-action"><span class="guest-symbol"></span></button>
+    </div>
+  </template>
+  <template id="clock-template">
+    <div class="clock-dial">
+      <div class="clock-track" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="23"></div>
+      <div class="clock-values"></div>
+      <input class="clock-editor" type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" hidden>
+    </div>
+  </template>
+</body>
+</html>
