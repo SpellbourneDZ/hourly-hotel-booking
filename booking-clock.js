@@ -8,15 +8,15 @@ function parseClockHour(value) {
   return Number(match[1]) + (Number(match[2]) >= 30 ? 1 : 0);
 }
 
-function mountBookingClock(host, onChange) {
+function mountBookingClock(host, onChange, { cyclic = true } = {}) {
   return mountBookingWheel(host, onChange, {
-    count: 24, format: formatClockHour, parse: parseClockHour,
+    count: 24, cyclic, format: formatClockHour, parse: parseClockHour,
     editLabel: 'Ввести время вручную', placeholder: 'ЧЧ:ММ',
     errorMessage: 'Введите время в формате ЧЧ:ММ.',
   });
 }
 
-function mountBookingWheel(host, onChange, { count, format, parse, editLabel, placeholder, errorMessage }) {
+function mountBookingWheel(host, onChange, { count, cyclic = true, format, parse, editLabel, placeholder, errorMessage }) {
   const dial = document.querySelector('#clock-template').content.firstElementChild.cloneNode(true);
   const track = dial.querySelector('.clock-track');
   const values = dial.querySelector('.clock-values');
@@ -25,10 +25,13 @@ function mountBookingWheel(host, onChange, { count, format, parse, editLabel, pl
   track.setAttribute('aria-valuemax', count - 1);
   editor.placeholder = placeholder;
   editor.maxLength = placeholder.length;
-  const wrapValue = (hour) => ((hour % count) + count) % count;
+  const offset = cyclic ? count : 0;
+  const normalize = value => cyclic
+    ? ((value % count) + count) % count
+    : Math.max(0, Math.min(count - 1, value));
   // The repeats let the strip return to the middle cycle without a visible jump.
-  const buttons = Array.from({ length: count * 3 }, (_, index) => {
-    const hour = wrapValue(index);
+  const buttons = Array.from({ length: cyclic ? count * 3 : count }, (_, index) => {
+    const hour = normalize(index);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'clock-value';
@@ -45,7 +48,7 @@ function mountBookingWheel(host, onChange, { count, format, parse, editLabel, pl
   host.append(dial);
 
   let selectedValue = 0;
-  let wheelPosition = count;
+  let wheelPosition = offset;
   let activeIndex = -1;
   let gesture;
   let suppressClick = false;
@@ -76,13 +79,14 @@ function mountBookingWheel(host, onChange, { count, format, parse, editLabel, pl
 
   function rebaseWheel(hour) {
     dial.classList.add('clock-rebasing');
-    positionWheel(count + hour);
+    positionWheel(offset + hour);
     // Apply the new offset before restoring the transition.
     values.getBoundingClientRect();
     dial.classList.remove('clock-rebasing');
   }
 
   function settleWheel(hour) {
+    if (!cyclic) return positionWheel(hour);
     const nearest = hour + count * Math.round((wheelPosition - hour) / count);
     if (reducedMotion.matches || nearest < 2 || nearest >= buttons.length - 2) rebaseWheel(hour);
     else positionWheel(nearest);
@@ -96,7 +100,7 @@ function mountBookingWheel(host, onChange, { count, format, parse, editLabel, pl
   }
 
   function step(value) {
-    const nextValue = wrapValue(value);
+    const nextValue = normalize(value);
     if (nextValue !== selectedValue) onChange(nextValue);
   }
 
@@ -145,7 +149,7 @@ function mountBookingWheel(host, onChange, { count, format, parse, editLabel, pl
     if (committing) return;
     const value = parse(editor.value);
     committing = true;
-    const error = value === null ? errorMessage : onChange(value);
+    const error = value === null ? errorMessage : onChange(cyclic ? value : normalize(value));
     committing = false;
     if (error && reportError) {
       editor.setCustomValidity(error);
@@ -218,7 +222,7 @@ function mountBookingWheel(host, onChange, { count, format, parse, editLabel, pl
       dial.setPointerCapture(event.pointerId);
       track.focus({ preventScroll: true });
     }
-    const position = count + wrapValue(gesture.wheelStart + distance / gesture.unit);
+    const position = offset + normalize(gesture.wheelStart + distance / gesture.unit);
     positionWheel(position);
     step(Math.round(position));
     stretchFromPointer(event);
@@ -235,7 +239,7 @@ function mountBookingWheel(host, onChange, { count, format, parse, editLabel, pl
   }
 
   values.addEventListener('transitionend', (event) => {
-    if (event.propertyName === 'left' && !gesture?.dragging && wheelPosition !== count + selectedValue) {
+    if (cyclic && event.propertyName === 'left' && !gesture?.dragging && wheelPosition !== count + selectedValue) {
       rebaseWheel(selectedValue);
     }
   });

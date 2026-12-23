@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="vendor/eased/calendar.css?v=calendar-2">
   <script src="vendor/dialkit/browser.booking.js" defer></script>
   <script src="vendor/eased/calendar.js" defer></script>
-  <script src="booking-clock.js?v=guests-1" defer></script>
-  <script src="booking.js?v=done-1" defer></script>
+  <script src="booking-clock.js?v=range-2" defer></script>
+  <script src="booking.js?v=range-2" defer></script>
   <style>
     @font-face {
       font-family: Onest;
@@ -228,9 +228,7 @@
       transform: translateY(-1.75px);
     }
 
-    @media (min-width: 621px) {
-      .time-picker:has(.range-day-controls:not([hidden])) { max-width: 256px; }
-    }
+    .time-picker:has(.range-day-controls:not([hidden])) { width: 100%; }
     .range-day-controls { display: grid; gap: 12px; }
     .duration-controls[hidden],
     .range-day-controls[hidden],

@@ -257,8 +257,8 @@ function durationProps() {
 }
 
 const arrivalClock = mountBookingClock(document.querySelector('#arrival-time'), updateArrival);
-const rangeArrivalClock = mountBookingClock(document.querySelector('#check-in-hour'), updateArrival);
-const rangeCheckoutClock = mountBookingClock(document.querySelector('#check-out-hour'), updateCheckout);
+const rangeArrivalClock = mountBookingClock(document.querySelector('#check-in-hour'), updateArrival, { cyclic: false });
+const rangeCheckoutClock = mountBookingClock(document.querySelector('#check-out-hour'), updateCheckout, { cyclic: false });
 const durationDial = DialKit.mountSlider(durationHost, durationProps());
 checkoutHost.dataset.labelId = 'checkout-mode';
 const checkoutClock = mountBookingClock(checkoutHost, updateCompactCheckout);
